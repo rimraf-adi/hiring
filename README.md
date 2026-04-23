@@ -11,7 +11,7 @@ A modern SaaS platform for managing your team's hiring process with collaboratio
   - **Hiring Manager**: Can manage candidates and move them between stages
   - **Reviewer**: Can view candidates and add/update reviews and ratings
 - **Candidate Profiles**: Store candidate information, phone, email, and ratings
-- **Resume Upload**: Upload and store resumes in Supabase Storage
+- **Resume Upload**: Upload and store resumes (local filesystem)
 - **Multi-Reviewer System**: Multiple team members can rate the same candidate (1-5 stars)
 - **Activity Audit Trail**: Complete log of all actions (stage transitions, reviews, uploads)
 - **Team Management**: Admin panel to invite team members and manage roles
@@ -19,63 +19,29 @@ A modern SaaS platform for managing your team's hiring process with collaboratio
 
 ## Tech Stack
 
-- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui
-- **Backend**: Next.js API routes
-- **Database**: Supabase (PostgreSQL) with Row-Level Security
-- **Authentication**: Supabase Auth
-- **File Storage**: Supabase Storage (for resumes)
-- **Real-time**: Regular polling (no subscriptions)
+- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS v4, shadcn/ui
+- **Backend**: Next.js API Routes (Route Handlers)
+- **Database**: SQLite via better-sqlite3 (zero config, file-based)
+- **Authentication**: Custom bcrypt + JWT (HTTP-only cookies)
+- **File Storage**: Local filesystem (`./data/resumes/`)
 
 ## Getting Started
 
-### 1. Database Setup
-
-First, create the database schema in your Supabase project:
-
-1. Go to your Supabase dashboard
-2. Navigate to **SQL Editor**
-3. Create a new query
-4. Copy the entire contents of `/scripts/01_create_schema.sql`
-5. Paste into the SQL Editor
-6. Click **Run**
-
-This will create:
-- Tables: organizations, org_members, job_openings, candidates, candidate_reviews, stage_transitions, activity_logs
-- Indexes for performance
-- RLS policies for security
-- Triggers for automatic activity logging
-
-### 2. Create Storage Bucket
-
-1. Go to **Storage** in your Supabase dashboard
-2. Click **Create a new bucket**
-3. Name it `resumes`
-4. Set it to **Private**
-5. Click **Create bucket**
-
-### 3. Environment Variables
-
-Your Supabase integration will automatically set these environment variables:
-
-```
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-```
-
-### 4. Install Dependencies
+### 1. Install Dependencies
 
 ```bash
-pnpm install
+npm install
 ```
 
-### 5. Start Development Server
+### 2. Start Development Server
 
 ```bash
-pnpm dev
+npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+That's it! No database setup, no external services. The SQLite database is automatically created in `./data/hireboard.db` on first run.
 
 ## User Flows
 
@@ -87,11 +53,17 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 5. Automatically becomes admin of that organization
 6. Redirected to dashboard
 
+### First Time Setup
+1. Go to Settings → Job Openings tab
+2. Create a job position (e.g., "Senior Engineer")
+3. Go back to Dashboard
+4. Click "+ Add Candidate" to start adding candidates
+5. Candidates appear in the "Applied" column
+
 ### Invite Team Members
 1. Admin goes to Settings → Team Members
 2. Enters email and selects role (Hiring Manager or Reviewer)
-3. System sends invitation (note: this is a pending invite in v1)
-4. Teammate signs up with same email to join
+3. Teammate signs up with same email to join automatically
 
 ### Add and Manage Candidates
 1. Go to Dashboard
@@ -124,81 +96,101 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Database Schema
 
+All tables are auto-created in SQLite on first run.
+
 ### Core Tables
+
+**users**
+- id, email, password_hash, full_name, created_at
 
 **organizations**
 - id, name, slug, created_by, created_at, updated_at
 
 **org_members**
-- id, organization_id, user_id, role (admin/hiring_manager/reviewer), email, full_name, status (pending/active/inactive), invited_at, joined_at
+- id, organization_id, user_id, role (admin/hiring_manager/reviewer), email, full_name, status (pending/active/inactive)
 
 **job_openings**
-- id, organization_id, title, description, status (open/closed/archived), created_by, created_at, updated_at
+- id, organization_id, title, description, status (open/closed/archived), created_by, created_at
 
 **candidates**
-- id, organization_id, job_opening_id, first_name, last_name, email, phone, current_stage (applied/screening/interview/offer/rejected), created_at, updated_at
+- id, organization_id, job_opening_id, first_name, last_name, email, phone, current_stage (applied/screening/interview/offer/rejected)
 
 **candidate_reviews**
-- id, candidate_id, reviewer_id, rating (1-5), notes, created_at, updated_at
+- id, candidate_id, reviewer_id, rating (1-5), notes, created_at
 
 **stage_transitions** (Audit Trail)
 - id, organization_id, candidate_id, from_stage, to_stage, transitioned_by, created_at
 
 **activity_logs** (Audit Trail)
-- id, organization_id, candidate_id, actor_id, action_type (stage_transition/review_added/review_updated/resume_uploaded/candidate_created), action_details (JSON), created_at
+- id, organization_id, candidate_id, actor_id, action_type, action_details (JSON), created_at
 
 ## Security
 
-- **RLS Policies**: Database-level security enforces organization isolation and role-based access
-- **Row-Level Security**: Each user can only see and modify data within their organization
-- **Activity Logging**: Database triggers automatically log all changes for audit trails
-- **Service Role**: Supabase service role key only used server-side for logging and admin operations
-- **Auth Context**: React context provider manages user state and permission checks throughout the app
+- **JWT Authentication**: Secure HTTP-only cookies with 7-day expiration
+- **Password Hashing**: bcrypt with 12 salt rounds
+- **Organization Isolation**: All API routes verify org membership before serving data
+- **Role-Based Access**: Each API route checks user roles for write operations
+- **Activity Logging**: All state changes are logged in the activity_logs table
 
-## API Routes Used
+## API Routes
 
-All operations use Supabase client directly (no custom API routes needed):
+All backend logic is handled via Next.js Route Handlers:
 
-- Candidate CRUD: `/from('candidates').select/insert/update`
-- Reviews: `/from('candidate_reviews').select/insert/update`
-- Stage Transitions: `/from('stage_transitions').insert`
-- Activity Logs: `/from('activity_logs').select/insert` (via triggers)
-- Team Management: `/from('org_members').select/insert/update/delete`
-- Job Openings: `/from('job_openings').select/insert/update/delete`
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/api/auth/signup` | Create account |
+| POST | `/api/auth/signin` | Sign in |
+| POST | `/api/auth/signout` | Sign out |
+| GET | `/api/auth/me` | Current user + org info |
+| POST | `/api/organizations` | Create organization |
+| GET | `/api/organizations/[slug]` | Get org by slug |
+| GET/POST/PATCH/DELETE | `/api/organizations/[slug]/members` | Team management |
+| GET/POST | `/api/organizations/[slug]/jobs` | Job openings |
+| PATCH/DELETE | `/api/organizations/[slug]/jobs/[id]` | Individual job |
+| GET/POST | `/api/organizations/[slug]/candidates` | Candidates |
+| PATCH | `/api/organizations/[slug]/candidates/[id]` | Move candidate stage |
+| GET/POST | `/api/organizations/[slug]/candidates/[id]/reviews` | Reviews |
+| GET/POST | `/api/organizations/[slug]/candidates/[id]/resume` | Resume upload/download |
+| GET | `/api/organizations/[slug]/activity` | Activity logs |
 
 ## Project Structure
 
 ```
 /app
+  /api                    - API Route Handlers (backend)
+    /auth                 - signup, signin, signout, me
+    /organizations        - org CRUD, members, jobs, candidates, reviews, activity
   /auth
-    /signup - Account creation + org setup
-    /signin - Sign in page
+    /signup               - Account creation + org setup
+    /signin               - Sign in page
   /dashboard/[slug]
-    /page.tsx - Main Kanban board
-    /activity - Activity log viewer
-    /settings - Admin panel (team & jobs)
+    /page.tsx             - Main Kanban board
+    /activity             - Activity log viewer
+    /settings             - Admin panel (team & jobs)
   /context
-    /AuthContext.tsx - Auth state + permission helpers
-  /page.tsx - Landing page redirect
+    /AuthContext.tsx       - Auth state + permission helpers
+  /page.tsx               - Landing page with auto-redirect
 
 /components
-  /DashboardHeader.tsx - Navigation header
-  /KanbanBoard.tsx - Main pipeline board
-  /KanbanColumn.tsx - Individual stage column
-  /CandidateModal.tsx - Candidate detail view
-  /AddCandidateForm.tsx - Create candidate modal
-  /ReviewsList.tsx - Display all reviews
-  /ResumeUpload.tsx - File upload
-  /ActivityLogViewer.tsx - Audit trail display
-  /TeamManagement.tsx - Invite & manage users
+  /DashboardHeader.tsx    - Navigation header
+  /KanbanBoard.tsx        - Main pipeline board
+  /KanbanColumn.tsx       - Individual stage column
+  /CandidateModal.tsx     - Candidate detail view
+  /AddCandidateForm.tsx   - Create candidate modal
+  /ReviewsList.tsx        - Display all reviews
+  /ResumeUpload.tsx       - File upload
+  /ActivityLogViewer.tsx  - Audit trail display
+  /TeamManagement.tsx     - Invite & manage users
   /JobOpeningsManagement.tsx - Create & manage jobs
-  /ui/* - shadcn/ui components
+  /ui/*                   - shadcn/ui components
 
 /lib
-  /supabase.ts - Supabase client setup
+  /db.ts                  - SQLite database setup + schema
+  /auth.ts                - JWT + bcrypt auth utilities
 
-/scripts
-  /01_create_schema.sql - Database migration
+/data (auto-created, gitignored)
+  /hireboard.db           - SQLite database
+  /resumes/               - Uploaded resume files
 ```
 
 ## Customization
@@ -212,12 +204,12 @@ All operations use Supabase client directly (no custom API routes needed):
 Edit `STAGES` constant in `/components/KanbanBoard.tsx` and `stageLabels` in `/components/KanbanColumn.tsx`
 
 ### Modifying Roles
-Edit role checks throughout (currently: admin, hiring_manager, reviewer). Update database schema CHECK constraint and RLS policies if changing roles.
+Edit role checks in API routes and `lib/auth.ts`. Update database schema CHECK constraint in `lib/db.ts`.
 
 ## Future Enhancements
 
-- Email invitations instead of pending invites
-- Real-time updates with Supabase subscriptions
+- Email invitations
+- Real-time updates with WebSockets
 - Bulk candidate import from CSV
 - Candidate source tracking
 - Interview scheduling
@@ -225,8 +217,3 @@ Edit role checks throughout (currently: admin, hiring_manager, reviewer). Update
 - Advanced search and filtering
 - Custom candidate fields
 - Hiring pipeline analytics
-- Integration with email
-
-## Support
-
-For issues or questions, check the SETUP.md file or review the database schema to understand data relationships better.

@@ -150,7 +150,7 @@ export default function KanbanBoard({ organizationId, organizationSlug, canModif
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold">Hiring Pipeline</h2>
-        {canModifyCandidates && (
+        {canModifyCandidates && jobOpenings.length > 0 && (
           <Button onClick={() => setShowAddForm(true)}>
             + Add Candidate
           </Button>
@@ -158,8 +158,16 @@ export default function KanbanBoard({ organizationId, organizationSlug, canModif
       </div>
 
       {jobOpenings.length === 0 && (
-        <div className="text-center py-8 text-muted-foreground">
-          <p>No job openings yet. Create one to start tracking candidates.</p>
+        <div className="text-center py-16 text-muted-foreground border-2 border-dashed border-border rounded-lg">
+          <p className="text-lg mb-2">No job openings yet</p>
+          <p className="text-sm mb-6">Create a job opening first to start tracking candidates.</p>
+          {canModifyCandidates && (
+            <a href={`/dashboard/${organizationSlug}/settings?tab=jobs`}>
+              <Button size="lg">
+                Go to Settings → Create Job Opening
+              </Button>
+            </a>
+          )}
         </div>
       )}
 

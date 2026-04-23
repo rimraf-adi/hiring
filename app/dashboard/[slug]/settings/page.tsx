@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import DashboardHeader from '@/components/DashboardHeader';
 import TeamManagement from '@/components/TeamManagement';
@@ -18,7 +18,9 @@ interface Organization {
 export default function SettingsPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const slug = params.slug as string;
+  const defaultTab = searchParams.get('tab') === 'jobs' ? 'jobs' : 'team';
 
   const { user, loading, isAdmin } = useAuth();
   const [organization, setOrganization] = useState<Organization | null>(null);
@@ -99,7 +101,7 @@ export default function SettingsPage() {
             <p className="text-muted-foreground">Manage your organization and team</p>
           </div>
 
-          <Tabs defaultValue="team" className="space-y-4">
+          <Tabs defaultValue={defaultTab} className="space-y-4">
             <TabsList>
               <TabsTrigger value="team">Team Members</TabsTrigger>
               <TabsTrigger value="jobs">Job Openings</TabsTrigger>

@@ -21,6 +21,7 @@ interface OrgMember {
 interface AuthContextType {
   user: User | null;
   orgMember: OrgMember | null;
+  orgSlug: string | null;
   loading: boolean;
   error: string | null;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
@@ -37,6 +38,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [orgMember, setOrgMember] = useState<OrgMember | null>(null);
+  const [orgSlug, setOrgSlug] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,10 +48,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       setUser(data.user || null);
       setOrgMember(data.orgMember || null);
+      setOrgSlug(data.orgSlug || null);
     } catch (err) {
       console.error('Auth check error:', err);
       setUser(null);
       setOrgMember(null);
+      setOrgSlug(null);
     }
   }, []);
 
@@ -105,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(data.user);
       setOrgMember(data.orgMember || null);
+      setOrgSlug(data.orgSlug || null);
 
       return { orgSlug: data.orgSlug || null };
     } catch (err) {
@@ -120,6 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await fetch('/api/auth/signout', { method: 'POST' });
       setUser(null);
       setOrgMember(null);
+      setOrgSlug(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Sign out failed';
       setError(message);
@@ -130,6 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value: AuthContextType = {
     user,
     orgMember,
+    orgSlug,
     loading,
     error,
     signUp,

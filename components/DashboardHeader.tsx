@@ -26,7 +26,7 @@ export default function DashboardHeader({ organization }: DashboardHeaderProps) 
     <header className="border-b border-border bg-card">
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-8">
-          <Link href="/" className="text-xl font-bold text-primary">
+          <Link href={`/dashboard/${organization.slug}`} className="text-xl font-bold text-primary">
             HireBoard
           </Link>
           <div>
@@ -37,7 +37,12 @@ export default function DashboardHeader({ organization }: DashboardHeaderProps) 
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
+          <Link href={`/dashboard/${organization.slug}`}>
+            <Button variant="ghost" size="sm">
+              Dashboard
+            </Button>
+          </Link>
           <Link href={`/dashboard/${organization.slug}/activity`}>
             <Button variant="outline" size="sm">
               Activity Log

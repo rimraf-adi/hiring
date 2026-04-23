@@ -8,20 +8,32 @@ import { Button } from '@/components/ui/button';
 
 export default function HomePage() {
   const router = useRouter();
-  const { user, orgMember, loading } = useAuth();
+  const { user, orgSlug, loading } = useAuth();
 
   useEffect(() => {
     if (!loading) {
-      if (user && orgMember?.organization_id) {
-        router.push(`/dashboard/${orgMember.organization_id}`);
+      if (user && orgSlug) {
+        router.push(`/dashboard/${orgSlug}`);
+      } else if (user && !orgSlug) {
+        // User is logged in but has no org — send to signup to create one
+        router.push('/auth/signup?step=org');
       }
     }
-  }, [user, orgMember, loading, router]);
+  }, [user, orgSlug, loading, router]);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
+
+  // If user is logged in, we're redirecting — show loading
+  if (user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-muted-foreground">Redirecting to dashboard...</p>
       </div>
     );
   }

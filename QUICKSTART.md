@@ -1,69 +1,37 @@
 # HireBoard Quick Start Guide
 
-Get HireBoard up and running in 5 minutes!
+Get HireBoard up and running in under 2 minutes!
 
 ## Prerequisites
 
-- Supabase project (create one at https://supabase.com)
-- Node.js 18+ and pnpm installed
+- Node.js 18+ installed
 
-## 1. Setup Supabase Connection
-
-Your Supabase integration should already have these env vars set:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-
-If not, add them manually in your project settings.
-
-## 2. Create Database Schema (2 min)
-
-1. Go to your Supabase dashboard
-2. Open **SQL Editor**
-3. Create new query
-4. Copy content from `/scripts/01_create_schema.sql`
-5. Paste and click **Run**
-
-Boom! Your database is ready with all tables, indexes, RLS policies, and triggers.
-
-## 3. Create Storage Bucket (1 min)
-
-1. Go to **Storage** in Supabase
-2. Click **New Bucket**
-3. Name: `resumes`
-4. Privacy: **Private**
-5. Create!
-
-## 4. Start the App (2 min)
+## 1. Install & Run
 
 ```bash
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
 
-Visit http://localhost:3000
+Visit http://localhost:3000 — that's it! No database setup needed.
 
-## 5. Test It Out!
+The SQLite database is auto-created at `./data/hireboard.db` on first run.
+
+## 2. Test It Out!
 
 ### Test as Admin
-1. Sign up with your email
-2. Create an organization (e.g., "Demo Corp")
+1. Sign up with your email and password
+2. Create an organization (e.g., "Demo Corp", slug: "demo-corp")
 3. You're now admin of your org!
-4. Go to Settings to invite teammates
-
-### Test as Team Member
-1. Open another browser/private window
-2. In Settings, invite teammate@example.com as "Reviewer"
-3. Sign up in new window with that email
-4. You can now view & review candidates but can't move them
 
 ### Create Your First Job & Candidate
-1. As admin, go to Settings → Job Openings
-2. Create a position (e.g., "Senior Engineer")
-3. Go back to Dashboard
-4. Click "+ Add Candidate"
-5. Fill in details and pick your job opening
-6. Candidate appears in "Applied" column!
+1. After signup, you'll see "No job openings yet" on the dashboard
+2. Click **"Go to Settings → Create Job Opening"**
+3. Create a position (e.g., "Senior Engineer")
+4. Click **Dashboard** in the header to go back
+5. Click **"+ Add Candidate"**
+6. Fill in details and pick your job opening
+7. Candidate appears in "Applied" column!
 
 ### Try the Kanban Board
 - Drag candidate card between columns (only works as Hiring Manager+)
@@ -71,59 +39,57 @@ Visit http://localhost:3000
 - Upload resume, leave reviews, add notes
 - All activity logged automatically!
 
+### Test as Team Member
+1. As admin, go to Settings → Team Members
+2. Invite `teammate@example.com` as "Reviewer"
+3. Open a private/incognito window
+4. Sign up with that same email
+5. They auto-join your organization with Reviewer access
+
 ### Check Activity Log
-- Click "Activity Log" in header
+- Click **Activity Log** in the header
 - See all stage moves, reviews, uploads, etc.
 - Each entry shows who did it and when
 
-## Common First Questions
+## Common Questions
 
 **Q: How do I test multiple users?**
-A: Use browser private/incognito windows or different browsers. Each user gets their own auth session.
+A: Use browser private/incognito windows or different browsers. Each user gets their own auth session via cookies.
 
 **Q: Can users sign up by themselves?**
-A: Yes! They can create an account and org, or join an existing org if admin invited them.
+A: Yes! They can create an account and org, or join an existing org if admin invited them by email.
 
-**Q: Where are the resumes stored?**
-A: In your Supabase `resumes` storage bucket, organized by org and candidate.
+**Q: Where are resumes stored?**
+A: In `./data/resumes/`, organized by org and candidate ID.
 
 **Q: Who can see what?**
-A: - Admins: everything in their org
-- Hiring Managers: all candidates, can move them
-- Reviewers: view candidates and reviews only
+A:
+- Admins: everything in their org
+- Hiring Managers: all candidates, can move them between stages
+- Reviewers: view candidates and add reviews only
 
 **Q: Are changes logged?**
-A: Yes! Every stage move, review, resume upload is logged. Check Activity Log for full history.
+A: Yes! Every stage move, review, and resume upload is logged. Check Activity Log for full history.
 
-**Q: How do I add more job positions?**
-A: Settings → Job Openings → "Create Job Opening"
-
-**Q: Can I export candidate data?**
-A: Not yet, but you can query the database directly via Supabase.
-
-## Next Steps
-
-1. **Customize**: Edit `/app/globals.css` to change colors
-2. **Add more stages**: Edit STAGES in `/components/KanbanBoard.tsx`
-3. **Deploy**: Use Vercel or any Next.js host
-4. **Integrate email**: Add email notifications for invites
+**Q: How do I reset the database?**
+A: Delete the `./data/` directory and restart the dev server:
+```bash
+rm -rf data/
+npm run dev
+```
 
 ## Troubleshooting
 
-**"No job openings" error**
-→ Create a job opening first (Settings → Job Openings)
+**"No job openings" on dashboard**
+→ Create a job opening first: Settings → Job Openings tab
 
 **Can't move candidates**
 → Make sure you're Hiring Manager or Admin role
 
-**Resume upload fails**
-→ Check that `resumes` bucket exists and is Private
+**Can't access Settings**
+→ Only Admins can access the Settings page
 
-**Auth errors**
-→ Verify NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set
-
-## Support
-
-Check `README.md` for detailed documentation or `SETUP.md` for database setup help.
+**Want a fresh start?**
+→ Delete `./data/` and restart — database re-creates automatically
 
 Happy hiring! 🚀
