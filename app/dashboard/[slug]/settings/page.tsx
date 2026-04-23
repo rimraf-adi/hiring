@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import DashboardHeader from '@/components/DashboardHeader';
@@ -15,7 +15,7 @@ interface Organization {
   slug: string;
 }
 
-export default function SettingsPage() {
+function SettingsContent() {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
@@ -118,5 +118,13 @@ export default function SettingsPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Loading settings...</p></div>}>
+      <SettingsContent />
+    </Suspense>
   );
 }
